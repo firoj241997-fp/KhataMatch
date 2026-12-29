@@ -1,94 +1,484 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Khata Match • Bank reconciliation</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Compare INR bank statements and ledgers locally. Check duplicate references, possible reversals and unmatched entries.">
+<title>KhataMatch · Bank reconciliation</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#143636;font:16px/1.5 system-ui}main{max-width:1060px;margin:auto;padding:5vw 4vw}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:750;letter-spacing:1px;color:#07685e}small{font-size:13px;color:#476766}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-1.4px;margin:28px 0 4px;line-height:1.1}p{margin:10px 0 20px}article{flex:1 1 310px;min-width:0;background:white;border:1px solid #d1dfdd;padding:18px;border-radius:16px}textarea{display:block;margin-top:14px;width:100%;height:165px;white-space:pre;overflow:auto;border:1px solid #c1d2cd;border-radius:8px;padding:10px;font:14px/1.65 monospace}button,select{font:inherit;font-weight:600;border:1px solid #bad0ca;background:white;color:#07574f;padding:9px 14px;border-radius:10px;cursor:pointer}button:hover{border-color:#0a7365}#compare{background:#00695b;color:white}footer{margin:18px 0}#error{color:#9f3013}#summary{background:#143636;color:white;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;background:white;white-space:nowrap;font-size:14px}td,th{text-align:left;padding:12px;border-bottom:1px solid #dae5e3}th{background:#e0ece8}td:first-child{color:#924500;font-weight:650}tr.ok td:first-child{color:#036858}div{overflow:auto}details{margin:20px 0}summary{cursor:pointer;font-weight:bold}
+:root{--ink:#162e33;--muted:#4c6467;--line:#d5e2e0;--teal:#00695d;--pale:#e4f5ee;--paper:#f4f7f6;color:var(--ink);background:var(--paper);font:15px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+[hidden]{display:none!important}
+main,header,footer{max-width:1160px;margin:auto;padding:0 28px}
+nav{background:#fff;border-bottom:1px solid var(--line)}
+.row,header,footer,.actions,.files,.brand,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row,header,footer,.actions{justify-content:space-between}
+header{min-height:72px;padding-block:14px}
+.brand{gap:10px;font-weight:760;font-size:22px;letter-spacing:-.9px}
+.brand svg{width:38px;height:38px}
+.brand span span{color:var(--teal)}
+small,.muted,footer{font-size:13px;color:var(--muted)}
+.privacy,.badge{display:inline-flex;align-items:center;gap:7px;border-radius:30px;background:var(--pale);color:#005e49;font-weight:650;font-size:12px;padding:6px 11px}
+.privacy:before{content:'';height:7px;width:7px;border-radius:50%;background:#098361}
+.intro{padding:35px 0 22px;gap:16px}
+.eyebrow{color:var(--teal);font-size:11px;letter-spacing:1.8px;font-weight:750;text-transform:uppercase}
+h1{font-size:clamp(29px,4vw,42px);font-weight:720;line-height:1.15;letter-spacing:-1.55px;margin:6px 0 9px}
+h2{font-size:19px;letter-spacing:-.45px}
+p{color:var(--muted)}
+button,select,input{font:inherit}
+button,select,input[type=search]{min-height:42px;border:1px solid #bdcfcc;border-radius:9px;background:#fff;color:var(--ink);padding:9px 14px;font-size:14px}
+button,select,summary{cursor:pointer}
+button{font-weight:650;color:var(--teal)}
+button:hover,summary:hover{background:#eef8f5}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid #1682c4;outline-offset:3px}
+.primary{color:white;background:var(--teal);border-color:var(--teal);padding-inline:22px}
+.primary:hover{background:#004e47}
+.plain{border-color:transparent;background:transparent}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+article,.actions,details,.results{min-width:0;background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 7px #122c3104}
+article{padding:22px}
+.num{background:var(--pale);color:var(--teal);font-weight:750;display:grid;place-items:center;width:32px;height:32px;font-size:13px;border-radius:9px}
+article+article .num{color:#304da1;background:#eaf0ff}
+article p{font-size:13px;margin:8px 0 16px}
+textarea{width:100%;display:block;min-height:148px;padding:13px 14px;border:1px solid #c4d5d3;background:#f9fbfb;color:var(--ink);border-radius:10px;resize:vertical;font:13px/1.7 ui-monospace,monospace;white-space:pre;overflow:auto}
+textarea::placeholder{color:#65797f}
+.files{margin-top:13px;gap:9px}
+.files small{overflow-wrap:anywhere;flex:1;min-width:70px}
+.actions{padding:14px 20px;margin:16px 0 12px}
+label{font-size:14px;font-weight:620}
+select{margin-left:6px}
+details{margin:12px 0;background:transparent;box-shadow:none}
+summary{font-weight:650;color:var(--teal);padding:13px 18px;font-size:14px;border-radius:16px}
+details div{padding:0 18px 16px;font-size:14px;max-width:90ch}
+details p{margin-block:9px}
+#error:not(:empty){border-left:4px solid #ba4b1e;background:#fff0e9;color:#88371c;padding:12px;margin-bottom:14px}
+.results{margin-top:22px;overflow:hidden}
+.overview{padding:22px;background:#103b3c;color:white}
+.overview p,.overview small{color:#d5ede9}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:18px 0}
+.metrics strong{font-size:clamp(18px,2.1vw,24px);display:block;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.5px;overflow-wrap:anywhere}
+.metrics div:last-child strong{color:#a4efd2}
+.tools{padding:16px 20px}
+.tabs{gap:6px}
+.tabs button{border:0;border-radius:7px;background:#f2f6f6;font-size:13px;padding:7px 10px;color:#415b5d}
+.tabs button[aria-pressed=true]{background:var(--teal);color:white}
+input[type=search]{max-width:100%;width:178px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:13px 15px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:12px;background:#f6f9f8;color:var(--muted)}
+td:nth-child(3){max-width:210px;font-weight:600}
+td:last-child,th:last-child{text-align:right}
+td:last-child{font-weight:650}
+.badge{white-space:nowrap;padding:4px 9px}
+.badge.unmatched{background:#fff1d7;color:#794803}
+.badge.duplicate{background:#ffe9e2;color:#993817}
+.badge.reversal{background:#f0ebff;color:#5934a0}
+.pages{padding:14px 20px}
+footer{padding-block:26px 38px}
+@media(max-width:900px){.cards{gap:12px}article{padding:16px}.metrics{grid-template-columns:1fr 1fr}.tools input{width:100%}td,th{padding:12px 9px}}
+@media(max-width:740px){
+header,main,footer{padding-inline:15px}header{min-height:60px}.brand{font-size:19px;gap:6px}.brand svg{width:30px;height:30px}.privacy{font-size:11px}
+.intro{padding:24px 0 15px}.cards{grid-template-columns:1fr}textarea{min-height:112px;font-size:14px}
+.actions{padding:14px}.actions .row,.actions label{width:100%}.actions label{display:flex;justify-content:space-between;align-items:center}.actions .primary{flex:1;padding:10px}
+.overview,.tools,.pages{padding:16px}.metrics{gap:12px}
+table,tbody,tr,td{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+tr{display:grid;grid-template-columns:1fr 1fr;gap:9px;border-block-start:1px solid var(--line);padding:15px}
+td{border:0;padding:0;min-width:0;font-size:14px}td:nth-child(even){text-align:right}
+td:before{content:attr(data-label);display:block;color:var(--muted);font-size:11px;font-weight:500}
+td:first-child:before{display:none}td:nth-child(3){max-width:100%}.badge{white-space:normal}.pages button{padding-inline:10px}
+}
+@media print{body{background:white}button,details,.cards,.intro,.actions,.tools,.pages,footer,.privacy{display:none!important}tr{break-inside:avoid}.overview,.overview small,.overview p,.metrics div:last-child strong{background:white;color:black}}
 </style>
-<main><header>▥ KHATA MATCH <small>OFFLINE &nbsp; / &nbsp; INR &nbsp; / &nbsp; v0.1</small></header>
-<h1>Bank reconciliation</h1><p>Compare one bank account with your books. All entries stay in this tab.</p>
-<details><summary>How to paste entries from Excel</summary><p>Copy four columns without headings, separated by tabs or commas. Dates use DD-MM-YYYY. Keep amounts positive without thousands separators. Enter only one amount per line. For no reference, leave column two empty.</p>
-<p>Books mein bank ledger ka Debit = paisa aaya. Statement mein Credit = paisa aaya. Dono taraf same cheque number ya transaction ID use karein. Customer ledger directly paste na karein.</p></details>
-<section><article><label for="books"><b>01 &nbsp; Bank ledger in books</b><br><small>Date · Reference · Debit (in) · Credit (out)</small></label><textarea spellcheck="false" id="books" placeholder="01-12-2026,CH101,5000,"></textarea></article>
-<article><label for="bank"><b>02 &nbsp; Bank statement</b><br><small>Date · Reference · Debit (out) · Credit (in)</small></label><textarea spellcheck="false" id="bank" placeholder="03-12-2026,CH101,,5000"></textarea></article></section>
-<footer><button id="demo">Load example</button><label>Date gap ≤ <select id="gap"><option>0</option><option selected>3</option><option>7</option><option>30</option></select> days</label><button id="compare">Compare entries →</button><button id="clear">Clear</button></footer>
-<p role="alert" id="error"></p>
-<div id="report" hidden><section id="summary" aria-live="polite"></section>
-<p id="difference"></p><div><table><thead><tr><th>Status</th><th>Books date</th><th>Bank date</th><th>Reference</th><th>Flow</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p><small>Only unique pairs with the same non-empty reference, flow, amount and allowed date gap are suggested. Review exceptions and reversals manually. This checks transactions only, not opening or closing balances.</small></p></div></main>
+</head>
+<body>
+<nav><header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#00695d" rx="12"/><path d="M10 12h19M10 20h9M10 28h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m21 25 4 4 7-10" stroke="#a5f3d1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Khata<span>Match</span></span></div><span class="privacy">Processed locally</span></header></nav>
+<main>
+<section class="row intro"><div><div class="eyebrow">Workspace &nbsp; / &nbsp; INR</div>
+<h1>Bank reconciliation</h1><p>Compare one account for the same period. Your entries stay in this tab.</p></div>
+<button id="demo">Load example</button></section>
+<section class="cards" aria-label="Inputs">
+<article><div class="files" style="margin:0"><span class="num">01</span><h2><label style="font:inherit" for="books">Bank ledger in books</label></h2></div>
+<p>Debit is money in. Credit is money out.</p>
+<textarea autocomplete="off" spellcheck="false" id="books" placeholder="Date,Reference,Debit,Credit&#10;01-12-2026,CH101,5000,"></textarea>
+<div class="files"><button id="booksPick">Import ledger</button><input type="file" id="booksFile" accept=".csv,.tsv,.xlsx" hidden><small id="booksInfo" role="status">CSV, TSV or Excel (.xlsx)</small></div></article>
+<article><div class="files" style="margin:0"><span class="num">02</span><h2><label style="font:inherit" for="bank">Bank statement</label></h2></div>
+<p>Credit is money in. Debit is money out.</p>
+<textarea autocomplete="off" spellcheck="false" id="bank" placeholder="Date,Reference,Debit,Credit&#10;03-12-2026,CH101,,5000"></textarea>
+<div class="files"><button id="bankPick">Import statement</button><input type="file" id="bankFile" accept=".csv,.tsv,.xlsx" hidden><small id="bankInfo" role="status">CSV, TSV or Excel (.xlsx)</small></div></article>
+</section>
+<div class="actions"><label>Max. date gap <select id="gap"><option value="0">Same day</option><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+<div class="row"><button id="clear" class="plain">Clear</button><button id="compare" class="primary">Compare entries &nbsp;→</button></div></div>
+<p id="error" role="alert"></p>
+<details><summary>Input format &amp; matching rules</summary><div>
+<p>Paste four columns from Excel or load a UTF-8 CSV, TSV or single-sheet .xlsx. Use Date, Reference, Debit, Credit in that order. An optional header can reorder them. Use DD-MM-YYYY or YYYY-MM-DD and one positive amount per row. Keep cheque numbers as text.</p>
+<p>Use the same reference on both sides. A pair requires a unique, case-sensitive reference and signed amount on each side within the date gap. Repeated keys and opposite movements on the same side stay separate for review.</p>
+<p>Books mein debit = paisa aaya. Statement mein credit = paisa aaya. Cheque return ka indication bank se verify karein.</p>
+<button id="template">Download CSV template</button></div></details>
+<section id="report" class="results" hidden aria-label="Reconciliation report">
+<div class="overview"><div class="row"><h2 tabindex="-1" id="summary" aria-live="polite"></h2><button id="export">Download CSV</button></div>
+<div class="metrics"><div><small>Net in books</small><strong id="bookNet"></strong></div><div><small>Net at bank</small><strong id="bankNet"></strong></div><div><small>Entries to check</small><strong id="pending"></strong></div><div><small>Books minus bank</small><strong id="difference"></strong></div></div>
+<small>Net movements only. Confirm suggested pairs and possible cheque reversals against the originals before posting.</small></div>
+<div class="tools row"><div class="tabs" aria-label="Filter results" id="filters"></div><input type="search" id="search" autocomplete="off" placeholder="Find reference" aria-label="Find reference"></div>
+<table><thead><tr><th>Status</th><th>Source</th><th>Reference</th><th>Books date</th><th>Bank date</th><th>Flow</th><th>Amount (INR)</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="row pages"><small id="count" role="status"></small><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></div></section>
+</main>
+<footer><span>KhataMatch &nbsp; / &nbsp; v0.2.0</span><span>Reports contain financial data. Store them privately.</span></footer>
 <script>
 'use strict';
+// All arithmetic is in signed integer paise. Positive means an inflow.
+const DAY=86400000, LIMIT=5000, BYTES=4*1024*1024;
+const fields=['Date','Reference','Debit','Credit'];
+const labels={matched:'Suggested',unmatched:'Unmatched',duplicate:'Duplicate',reversal:'Possible reversal'};
+const fail=message=>{throw new Error(message)};
+function delimited(input){
+  const text=input.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if(text.length>BYTES)fail('Input exceeds 4 MiB.');
+  const first=text.split('\n').find(line=>line.trim())||'';
+  const sep=first.includes('\t')?'\t':',';
+  let quoted=false,closed=false,cell='',row=[];
+  const records=[];
+  for(let i=0;i<=text.length;i++){
+    const c=text[i]??'\n';
+    if(quoted){
+      if(c==='"'){
+        if(text[i+1]==='"'){cell+='"';i++}
+        else{quoted=false;closed=true}
+      }else cell+=c;
+    }else if(c===sep||c==='\n'){
+      row.push(cell.trim());cell='';closed=false;
+      if(row.length>4)fail('Expected four columns. Quote values containing commas.');
+      if(c==='\n'){
+        if(row.some(Boolean))records.push(row);
+        if(records.length>LIMIT+1)fail('Maximum 5,000 entries per side.');
+        row=[];
+      }
+    }else if(c==='"'&&!closed&&!cell){quoted=true}
+    else if(c==='"'||closed)fail('Check quotes near record '+(records.length+1)+'.');
+    else cell+=c;
+  }
+  if(quoted)fail('Missing closing quote.');
+  return records;
+}
+function paise(s){
+  s=s.replace(/^₹\s*/,'');
+  if(!s)return 0n;
+  if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(s))
+    fail('Use a positive INR amount with up to two decimal places.');
+  const [whole,part='']=s.replaceAll(',','').split('.');
+  if(whole.length>15)fail('Amount exceeds 15 whole digits.');
+  return BigInt(whole)*100n+BigInt(part.padEnd(2,'0'));
+}
+function calendar(value){
+  const parts=value.replaceAll('/','-').split('-');
+  if(parts[0].length===4)parts.reverse();
+  if(!/^\d{1,2}-\d{1,2}-\d{4}$/.test(parts.join('-')))fail('Use DD-MM-YYYY or YYYY-MM-DD.');
+  const [d,m,y]=parts.map(Number),dt=new Date(Date.UTC(y,m-1,d));
+  if(y<1900||dt.getUTCFullYear()!==y||dt.getUTCMonth()!==m-1||dt.getUTCDate()!==d)
+    fail('Invalid calendar date.');
+  return {day:dt.getTime()/DAY,date:dt.toISOString().slice(0,10).split('-').reverse().join('-')};
+}
+function parse(text,side){
+  let rows;
+  try{rows=delimited(text)}catch(e){fail(side+' · '+e.message)}
+  let order=[0,1,2,3],header=0;
+  const names=(rows[0]||[]).map(v=>v.toLowerCase().trim());
+  if(names.includes('date')&&names.length===4&&names.includes('credit')&&names.includes('debit')){
+    order=fields.map(f=>names.indexOf(f.toLowerCase()));
+    if(order.includes(-1))fail(side+' · Use Date, Reference, Debit, Credit as headings.');
+    rows.shift();header=1;
+  }
+  if(rows.length>LIMIT)fail(side+' · Maximum 5,000 entries.');
+  return rows.map((record,i)=>{
+    const line=i+1+header;
+    try{
+      if(record.length!==4)fail('Expected four columns.');
+      const [raw,ref,dr,cr]=order.map(j=>record[j]);
+      if(ref.length>150||/[\x00-\x1f]/.test(ref))fail('Use a single-line reference up to 150 characters.');
+      const debit=paise(dr),credit=paise(cr);
+      if(!!debit===!!credit)fail('Enter a nonzero amount on one side only.');
+      const amount=side==='Books'?debit-credit:credit-debit;
+      return {...calendar(raw),side,line,ref,amount};
+    }catch(e){fail(side+' · record '+line+' · '+e.message)}
+  });
+}
+function reconcile(books,bank,gap){
+  const key=(x,v=x.amount)=>JSON.stringify([x.ref,String(v)]);
+  const index=list=>{
+    const map=new Map();
+    for(const x of list){
+      const k=key(x);
+      if(!map.has(k))map.set(k,[]);
+      map.get(k).push(x);
+    }
+    return map;
+  };
+  const groups={Books:index(books),Bank:index(bank)};
+  function flags(x){
+    const own=groups[x.side];
+    const dup=!!x.ref&&own.get(key(x)).length>1;
+    const opp=!!x.ref&&own.has(key(x,-x.amount));
+    return {dup,opp};
+  }
+  const out=[],used=new Set();
+  for(const x of [...books,...bank]){
+    if(used.has(x))continue;
+    const {dup,opp}=flags(x);
+    const other=groups[x.side==='Books'?'Bank':'Books'].get(key(x))||[];
+    const y=other[0];
+    let status='unmatched',note='';
+    if(!x.ref)note='Missing reference';
+    else if(dup){status='duplicate';note='Repeated reference and signed amount'+(opp?' with possible reversal':'')}
+    else if(opp){status='reversal';note='Same reference and opposite movement on this side. Verify cheque return.'}
+    else if(!y)note='No counterpart with the same signed amount';
+    else if(other.length>1||flags(y).opp)note='Counterpart needs review';
+    else if(Math.abs(x.day-y.day)>gap)note='Outside date gap';
+    else if(x.side==='Books'){status='matched';note='Unique reference, amount and date window';used.add(y)}
+    out.push({status,note,ref:x.ref,amount:x.amount,books:x.side==='Books'?x:null,bank:x.side==='Bank'?x:status==='matched'?y:null});
+  }
+  return out;
+}
+const abs=n=>n<0n?-n:n;
+const sum=list=>list.reduce((t,x)=>t+x.amount,0n);
+function decimal(n,group=false){
+  const v=abs(n),whole=v/100n;
+  return (n<0n?'-':'')+(group?whole.toLocaleString('en-IN'):String(whole))+'.'+String(v%100n).padStart(2,'0');
+}
+const money=n=>(n<0n?'−':'')+'₹'+decimal(abs(n),true);
+const csvLine=values=>values.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',');
+function reportCSV(list){
+  const rows=[['Status','Source','Reference','Books date','Bank date','Flow','Amount INR','Books record','Bank record','Reason']];
+  for(const r of list){
+    const ref=/^[=+\-@＝＋－＠]/u.test(r.ref)?"'"+r.ref:r.ref;
+    rows.push([labels[r.status],r.books&&r.bank?'Both':r.books?'Books':'Bank',ref,r.books?.date||'',r.bank?.date||'',r.amount>0n?'In':'Out',decimal(abs(r.amount)),r.books?.line||'',r.bank?.line||'',r.note]);
+  }
+  return '\uFEFF'+rows.map(csvLine).join('\r\n')+'\r\n';
+}
+</script>
+<script>
+// Restricted local XLSX reader. Only workbook metadata, shared strings and a
+// single worksheet are decoded. Never evaluate formulas or follow external links.
+const utf8=data=>new TextDecoder('utf-8',{fatal:true}).decode(data);
+function crc32(data){
+  let c=-1;
+  for(const byte of data){
+    c^=byte;
+    for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);
+  }
+  return (~c)>>>0;
+}
+function archive(buffer){
+  const bytes=new Uint8Array(buffer),dv=new DataView(buffer);
+  const u16=i=>dv.getUint16(i,true),u32=i=>dv.getUint32(i,true);
+  const invalid=()=>fail('Invalid or unsupported XLSX. Save a fresh values-only workbook.');
+  let end=bytes.length-22;
+  while(end>=0&&end>=bytes.length-65557&&u32(end)!==0x06054b50)end--;
+  if(end<0||u32(end)!==0x06054b50||u16(end+10)>512||u16(end+4)||u16(end+6))invalid();
+  const parts=new Map();
+  let p=u32(end+16),total=0;
+  for(let i=0;i<u16(end+10);i++){
+    if(u32(p)!==0x02014b50||u16(p+8)&1)invalid();
+    const name=utf8(bytes.subarray(p+46,p+46+u16(p+28)));
+    const off=u32(p+42),size=u32(p+24),compressed=u32(p+20),method=u16(p+10);
+    if(u32(off)!==0x04034b50||parts.has(name)||/vbaProject|externalLinks/i.test(name))invalid();
+    const start=off+30+u16(off+26)+u16(off+28);
+    if(start+compressed>bytes.length||(total+=size)>12*1024*1024)fail('Workbook is too large. Export the four columns as CSV.');
+    parts.set(name,{size,method,crc:u32(p+16),data:bytes.subarray(start,start+compressed)});
+    p+=46+u16(p+28)+u16(p+30)+u16(p+32);
+  }
+  return async name=>{
+    if(!parts.has(name))return null;
+    const {size,method,crc,data}=parts.get(name);
+    let xml=data;
+    if(method===8){
+      if(typeof DecompressionStream==='undefined')fail('Use a modern browser or a CSV export.');
+      const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const reader=stream.getReader();
+      xml=new Uint8Array(size);
+      let i=0;
+      while(true){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(i+value.length>size){await reader.cancel();invalid()}
+        xml.set(value,i);i+=value.length;
+      }
+      if(i!==size)invalid();
+    }else if(method!==0||size!==data.length)invalid();
+    if(crc32(xml)!==crc)invalid();
+    const text=utf8(xml);
+    if(/<!DOCTYPE|<!ENTITY/i.test(text))invalid();
+    const doc=new DOMParser().parseFromString(text,'application/xml');
+    if(doc.getElementsByTagName('parsererror').length)invalid();
+    return doc;
+  };
+}
+function excelDate(value,mac){
+  const n=Number(value);
+  if(!Number.isInteger(n)||n<(mac?0:1)||n>2958465||(!mac&&n===60))fail('Invalid Excel date or time. Use whole dates.');
+  const day=mac?n-24107:n-25569+(n<60?1:0);
+  return new Date(day*DAY).toISOString().slice(0,10);
+}
+async function workbook(buffer){
+  const read=archive(buffer);
+  const all=(node,tag)=>node?Array.from(node.getElementsByTagNameNS('*',tag)):[];
+  const rich=node=>all(node,'t').map(t=>t.textContent).join('');
+  const book=await read('xl/workbook.xml'),sheets=all(book,'sheet');
+  if(sheets.length!==1)fail('Export one worksheet per file.');
+  const mac=/^(true|1)$/.test(all(book,'workbookPr')[0]?.getAttribute('date1904'));
+  const id=sheets[0].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+  const rel=all(await read('xl/_rels/workbook.xml.rels'),'Relationship').find(n=>n.getAttribute('Id')===id);
+  const path=rel?.getAttribute('Target')?.replace(/^\/?xl\//,'');
+  if(!/^worksheets\/[\w.-]+\.xml$/.test(path))fail('Unsupported worksheet format.');
+  const shared=all(await read('xl/sharedStrings.xml'),'si').map(rich);
+  const page=await read('xl/'+path);
+  if(!page||all(page,'f').length||all(page,'mergeCell').length)fail('Remove merged cells and paste formulas as values before importing.');
+  let dateCol=0;
+  const records=[];
+  for(const row of all(page,'row')){
+    const values=['','','',''],nums=[],seen=new Set();
+    for(const c of all(row,'c')){
+      const type=c.getAttribute('t')||'n';
+      let v=type==='inlineStr'?rich(c):(all(c,'v')[0]?.textContent||'');
+      if(v==='')continue;
+      const addr=c.getAttribute('r')||'';
+      if(!/^[A-D]\d+$/.test(addr)||seen.has(addr[0]))fail('Use columns A to D only.');
+      seen.add(addr[0]);
+      const j=addr.charCodeAt(0)-65;
+      if(type==='s')v=shared[Number(v)];
+      else if(type==='n')nums.push(j);
+      else if(!['str','inlineStr','d'].includes(type))fail('Unsupported cell. Export plain values.');
+      if(v===undefined)fail('Invalid shared string.');
+      values[j]=v.trim();
+    }
+    if(!values.some(Boolean))continue;
+    if(!records.length&&values.some(t=>/^date$/i.test(t)))dateCol=values.findIndex(t=>/^date$/i.test(t));
+    if(nums.includes(dateCol))values[dateCol]=excelDate(values[dateCol],mac);
+    records.push(csvLine(values));
+    if(records.length>LIMIT+1)fail('Maximum 5,000 entries per side.');
+  }
+  return records.join('\n');
+}
+</script>
+<script>
 const el=id=>document.getElementById(id);
-function parse(text,label){
- const result=[];
- for(const [i,line] of text.split(/\r?\n/).entries()){
-  if(!line.trim()) continue;
-  const parts=line.split(line.includes('\t')?'\t':',').map(v=>v.trim());
-  const [date,ref,dr,cr]=parts;
-  function fail(msg){throw Error(label+' line '+(i+1)+' — '+msg)}
-  if(parts.length!==4)fail('Use exactly four columns.');
-  if(!/^\d{2}-\d{2}-\d{4}$/.test(date))fail('Use DD-MM-YYYY.');
-  const [d,m,y]=date.split('-').map(Number),time=Date.UTC(y,m-1,d);
-  if(new Date(time).toISOString().slice(0,10)!==date.split('-').reverse().join('-'))fail('Invalid date.');
-  function paise(v){
-   if(!v)return 0n;
-   if(!/^\d+(\.\d{1,2})?$/.test(v))fail('Use positive numbers with up to two decimals.');
-   const [a,b='']=v.split('.');
-   return BigInt(a)*100n+BigInt(b.padEnd(2,'0'));
+const inputIds=['books','bank'],size=50;
+let results=[],view=[],filter='all',page=0;
+function reset(){
+  results=[];view=[];filter='all';page=0;
+  el('report').hidden=true;
+  for(const id of ['rows','error','summary','bookNet','bankNet','difference','pending','filters','count'])el(id).replaceChildren();
+  el('search').value='';
+}
+function download(name,text){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+function render(){
+  const query=el('search').value.trim().toLowerCase();
+  view=results.filter(r=>(filter==='all'||r.status===filter)&&r.ref.toLowerCase().includes(query));
+  const start=page*size;
+  el('rows').replaceChildren();
+  for(const r of view.slice(start,start+size)){
+    const tr=el('rows').insertRow();
+    const data=[labels[r.status],r.bank&&r.books?'Both':r.books?'Books':'Bank',r.ref||'No reference',r.books?.date||'—',r.bank?.date||'—',r.amount>0n?'In':'Out',money(abs(r.amount))];
+    data.forEach((value,i)=>{
+      const td=tr.insertCell();
+      td.dataset.label=['Status','Source','Reference','Books date','Bank date','Flow','Amount'][i];
+      if(i===0){
+        const pill=document.createElement('span');
+        pill.className='badge '+r.status;pill.textContent=value;
+        td.append(pill);
+        if(r.status!=='matched'){
+          const hint=document.createElement('small');
+          hint.textContent=r.note;hint.style.display='block';hint.style.maxWidth='24ch';
+          td.append(hint);
+        }
+      }else td.textContent=value;
+    });
   }
-  const debit=paise(dr),credit=paise(cr);
-  if(!!debit===!!credit)fail('Enter a value on one side only.');
-  const amount=label==='Books'?debit-credit:credit-debit;
-  result.push({side:label==='Bank'?'B':'L',date,ref,amount,day:time/86400000,key:amount+'|'+ref});
- }
- return result;
+  el('count').textContent=view.length?(start+1)+'–'+Math.min(start+size,view.length)+' of '+view.length+' · CSV includes all filtered rows':'No matching entries';
+  el('prev').disabled=!page;el('next').disabled=start+size>=view.length;el('export').disabled=!view.length;
+  for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter));
 }
-function reconcile(a,b,gap){
- const index=new Map();
- for(const item of [...a,...b]){
-  if(!index.has(item.key))index.set(item.key,[]);
-  index.get(item.key).push(item);
- }
- const used=new Set(),out=[];
- for(const x of a){
-  const group=index.get(x.key);
-  const y=group.length===2?group.find(t=>t!==x):null;
-  if(x.ref&&y&&y.side==='B'&&Math.abs(y.day-x.day)<=gap){
-   used.add(y);out.push(['Suggested',x.date,y.date,x]);
-  }else out.push([!x.ref||group.length>1?'Review':'Books only',x.date,'—',x]);
- }
- for(const y of b)if(!used.has(y))out.push([!y.ref||index.get(y.key).length>1?'Review':'Bank only','—',y.date,y]);
- return out;
+function compare(){
+  reset();
+  try{
+    const books=parse(el('books').value,'Books'),bank=parse(el('bank').value,'Bank');
+    if(!books.length&&!bank.length)fail('Add entries or load the example.');
+    results=reconcile(books,bank,Number(el('gap').value));
+    const n=results.filter(r=>r.status==='matched').length;
+    el('summary').textContent=n+' suggested pair'+(n===1?'':'s');
+    el('pending').textContent=results.length-n;
+    el('bookNet').textContent=money(sum(books));el('bankNet').textContent=money(sum(bank));
+    el('difference').textContent=money(sum(books)-sum(bank));
+    for(const [k,name] of Object.entries({all:'All',...labels})){
+      const b=document.createElement('button');
+      b.dataset.key=k;b.textContent=name+' '+results.filter(r=>k==='all'||r.status===k).length;
+      b.onclick=()=>{filter=k;page=0;render()};
+      el('filters').append(b);
+    }
+    el('report').hidden=false;render();
+    el('summary').focus({preventScroll:true});
+    el('report').scrollIntoView({block:'nearest'});
+  }catch(e){el('error').textContent=e.message}
 }
-function money(n){
- const v=n<0n?-n:n;
- return (n<0n?'−':'')+'₹'+(v/100n).toLocaleString('en-IN')+'.'+String(v%100n).padStart(2,'0');
+el('search').oninput=()=>{page=0;render()};
+el('prev').onclick=()=>{if(page)page--;render()};
+el('next').onclick=()=>{if((page+1)*size<view.length)page++;render()};
+el('export').onclick=()=>download('khatamatch-'+filter+'.csv',reportCSV(view));
+el('template').onclick=()=>download('khatamatch-template.csv',fields.join(',')+'\r\n');
+el('gap').onchange=reset;
+el('compare').onclick=compare;
+const infoDefault=el('booksInfo').textContent;
+for(const id of inputIds){
+  const picker=el(id+'File'),info=el(id+'Info');
+  el(id).oninput=()=>{reset();info.textContent=infoDefault};
+  el(id+'Pick').onclick=()=>picker.click();
+  picker.onchange=async()=>{
+    const file=picker.files[0];
+    picker.value='';
+    if(!file)return;
+    if(el(id).value.trim()&&!confirm('Replace the current entries on this side?'))return;
+    const controls=document.querySelectorAll('button,select,textarea,input');
+    reset();controls.forEach(c=>c.disabled=true);
+    const previous=info.textContent;info.textContent='Reading locally…';
+    try{
+      if(!/\.(csv|tsv|xlsx)$/i.test(file.name)||file.size>BYTES)fail('Select a CSV, TSV or XLSX up to 4 MiB.');
+      const data=await file.arrayBuffer();
+      const raw=/\.xlsx$/i.test(file.name)?await workbook(data):utf8(data);
+      const list=parse(raw,id==='books'?'Books':'Bank');
+      if(!list.length)fail('No entries found.');
+      el(id).value=raw;
+      info.textContent=list.length+' entries imported';
+    }catch(e){
+      info.textContent=previous;
+      el('error').textContent='Import failed. '+(e.constructor===Error?e.message:'Try a UTF-8 CSV with four columns.');
+    }finally{controls.forEach(c=>c.disabled=false)}
+  };
 }
-function reset(){el('report').hidden=true;el('rows').replaceChildren();el('error').textContent='';el('difference').textContent=el('summary').textContent=''}
-document.oninput=reset;
-el('clear').onclick=()=>{reset();el('books').value=el('bank').value=''};
+function clearEntries(){
+  reset();
+  for(const id of inputIds){el(id).value='';el(id+'Info').textContent=infoDefault}
+  el('gap').value='3';
+}
+el('clear').onclick=()=>{
+  if(inputIds.some(id=>el(id).value)&&!confirm('Clear all entries and results?'))return;
+  clearEntries();el('books').focus();
+};
 el('demo').onclick=()=>{
- if((el('books').value||el('bank').value)&&!confirm('Replace both inputs with sample entries?'))return;
- reset();el('gap').value='3';
- el('books').value='01-12-2026,CH101,5000,\n02-12-2026,NEFT22,,1250.50\n04-12-2026,CH103,,800';
- el('bank').value='03-12-2026,CH101,,5000\n02-12-2026,NEFT22,1250.50,\n05-12-2026,CHARGES,600,';
- el('compare').click();
+  if(inputIds.some(id=>el(id).value)&&!confirm('Replace both inputs with fictional entries?'))return;
+  clearEntries();
+  el('books').value='Date,Reference,Debit,Credit\n01-12-2026,CH101,5000,\n02-12-2026,NEFT22,,1250.50\n04-12-2026,CH103,,800\n05-12-2026,UPI42,250,\n05-12-2026,UPI42,250,';
+  el('bank').value='Date,Reference,Debit,Credit\n03-12-2026,CH101,,5000\n02-12-2026,NEFT22,1250.50,\n05-12-2026,CHARGES,600,\n06-12-2026,UPI42,,500\n07-12-2026,CH117,,3200\n09-12-2026,CH117,3200,';
+  for(const id of inputIds)el(id+'Info').textContent='Fictional example';
+  compare();
 };
-el('compare').onclick=()=>{
- reset();
- try{
-  const a=parse(el('books').value,'Books'),b=parse(el('bank').value,'Bank');
-  if(!a.length&&!b.length)throw Error('Paste entries or load the example.');
-  const out=reconcile(a,b,Number(el('gap').value));
-  const n=out.filter(r=>r[0]==='Suggested').length;
-  el('summary').textContent=n+' suggested pairs   •   '+(out.length-n)+' entries to check';
-  const sum=list=>list.reduce((total,x)=>total+x.amount,0n);
-  el('difference').textContent='Net movement in books '+money(sum(a))+'  /  Bank '+money(sum(b))+'  /  Books minus bank '+money(sum(a)-sum(b));
-  for(const [status,d1,d2,x] of out){
-   const tr=el('rows').insertRow();
-   if(status==='Suggested')tr.className='ok';
-   for(const v of [status,d1,d2,x.ref||'—',x.amount>0n?'In':'Out',money(x.amount<0n?-x.amount:x.amount)])tr.insertCell().textContent=v;
-  }
-  el('report').hidden=false;
- }catch(e){el('error').textContent=e.message}
-};
-</script></html>
+window.addEventListener('pagehide',clearEntries);
+</script>
+</body>
+</html>
