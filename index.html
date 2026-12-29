@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Khata Match • Bank reconciliation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#143636;font:16px/1.5 system-ui}main{max-width:1060px;margin:auto;padding:5vw 4vw}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:750;letter-spacing:1px;color:#07685e}small{font-size:13px;color:#476766}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-1.4px;margin:28px 0 4px;line-height:1.1}p{margin:10px 0 20px}article{flex:1 1 310px;min-width:0;background:white;border:1px solid #d1dfdd;padding:18px;border-radius:16px}textarea{display:block;margin-top:14px;width:100%;height:165px;white-space:pre;overflow:auto;border:1px solid #c1d2cd;border-radius:8px;padding:10px;font:14px/1.65 monospace}button,select{font:inherit;font-weight:600;border:1px solid #bad0ca;background:white;color:#07574f;padding:9px 14px;border-radius:10px;cursor:pointer}button:hover{border-color:#0a7365}#compare{background:#00695b;color:white}footer{margin:18px 0}#error{color:#9f3013}#summary{background:#143636;color:white;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;background:white;white-space:nowrap;font-size:14px}td,th{text-align:left;padding:12px;border-bottom:1px solid #dae5e3}th{background:#e0ece8}td:first-child{color:#924500;font-weight:650}tr.ok td:first-child{color:#036858}div{overflow:auto}details{margin:20px 0}summary{cursor:pointer;font-weight:bold}
+</style>
+<main><header>▥ KHATA MATCH <small>OFFLINE &nbsp; / &nbsp; INR &nbsp; / &nbsp; v0.1</small></header>
+<h1>Bank reconciliation</h1><p>Compare one bank account with your books. All entries stay in this tab.</p>
+<details><summary>How to paste entries from Excel</summary><p>Copy four columns without headings, separated by tabs or commas. Dates use DD-MM-YYYY. Keep amounts positive without thousands separators. Enter only one amount per line. For no reference, leave column two empty.</p>
+<p>Books mein bank ledger ka Debit = paisa aaya. Statement mein Credit = paisa aaya. Dono taraf same cheque number ya transaction ID use karein. Customer ledger directly paste na karein.</p></details>
+<section><article><label for="books"><b>01 &nbsp; Bank ledger in books</b><br><small>Date · Reference · Debit (in) · Credit (out)</small></label><textarea spellcheck="false" id="books" placeholder="01-12-2026,CH101,5000,"></textarea></article>
+<article><label for="bank"><b>02 &nbsp; Bank statement</b><br><small>Date · Reference · Debit (out) · Credit (in)</small></label><textarea spellcheck="false" id="bank" placeholder="03-12-2026,CH101,,5000"></textarea></article></section>
+<footer><button id="demo">Load example</button><label>Date gap ≤ <select id="gap"><option>0</option><option selected>3</option><option>7</option><option>30</option></select> days</label><button id="compare">Compare entries →</button><button id="clear">Clear</button></footer>
+<p role="alert" id="error"></p>
+<div id="report" hidden><section id="summary" aria-live="polite"></section>
+<p id="difference"></p><div><table><thead><tr><th>Status</th><th>Books date</th><th>Bank date</th><th>Reference</th><th>Flow</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p><small>Only unique pairs with the same non-empty reference, flow, amount and allowed date gap are suggested. Review exceptions and reversals manually. This checks transactions only, not opening or closing balances.</small></p></div></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function parse(text,label){
+ const result=[];
+ for(const [i,line] of text.split(/\r?\n/).entries()){
+  if(!line.trim()) continue;
+  const parts=line.split(line.includes('\t')?'\t':',').map(v=>v.trim());
+  const [date,ref,dr,cr]=parts;
+  function fail(msg){throw Error(label+' line '+(i+1)+' — '+msg)}
+  if(parts.length!==4)fail('Use exactly four columns.');
+  if(!/^\d{2}-\d{2}-\d{4}$/.test(date))fail('Use DD-MM-YYYY.');
+  const [d,m,y]=date.split('-').map(Number),time=Date.UTC(y,m-1,d);
+  if(new Date(time).toISOString().slice(0,10)!==date.split('-').reverse().join('-'))fail('Invalid date.');
+  function paise(v){
+   if(!v)return 0n;
+   if(!/^\d+(\.\d{1,2})?$/.test(v))fail('Use positive numbers with up to two decimals.');
+   const [a,b='']=v.split('.');
+   return BigInt(a)*100n+BigInt(b.padEnd(2,'0'));
+  }
+  const debit=paise(dr),credit=paise(cr);
+  if(!!debit===!!credit)fail('Enter a value on one side only.');
+  const amount=label==='Books'?debit-credit:credit-debit;
+  result.push({side:label==='Bank'?'B':'L',date,ref,amount,day:time/86400000,key:amount+'|'+ref});
+ }
+ return result;
+}
+function reconcile(a,b,gap){
+ const index=new Map();
+ for(const item of [...a,...b]){
+  if(!index.has(item.key))index.set(item.key,[]);
+  index.get(item.key).push(item);
+ }
+ const used=new Set(),out=[];
+ for(const x of a){
+  const group=index.get(x.key);
+  const y=group.length===2?group.find(t=>t!==x):null;
+  if(x.ref&&y&&y.side==='B'&&Math.abs(y.day-x.day)<=gap){
+   used.add(y);out.push(['Suggested',x.date,y.date,x]);
+  }else out.push([!x.ref||group.length>1?'Review':'Books only',x.date,'—',x]);
+ }
+ for(const y of b)if(!used.has(y))out.push([!y.ref||index.get(y.key).length>1?'Review':'Bank only','—',y.date,y]);
+ return out;
+}
+function money(n){
+ const v=n<0n?-n:n;
+ return (n<0n?'−':'')+'₹'+(v/100n).toLocaleString('en-IN')+'.'+String(v%100n).padStart(2,'0');
+}
+function reset(){el('report').hidden=true;el('rows').replaceChildren();el('error').textContent='';el('difference').textContent=el('summary').textContent=''}
+document.oninput=reset;
+el('clear').onclick=()=>{reset();el('books').value=el('bank').value=''};
+el('demo').onclick=()=>{
+ if((el('books').value||el('bank').value)&&!confirm('Replace both inputs with sample entries?'))return;
+ reset();el('gap').value='3';
+ el('books').value='01-12-2026,CH101,5000,\n02-12-2026,NEFT22,,1250.50\n04-12-2026,CH103,,800';
+ el('bank').value='03-12-2026,CH101,,5000\n02-12-2026,NEFT22,1250.50,\n05-12-2026,CHARGES,600,';
+ el('compare').click();
+};
+el('compare').onclick=()=>{
+ reset();
+ try{
+  const a=parse(el('books').value,'Books'),b=parse(el('bank').value,'Bank');
+  if(!a.length&&!b.length)throw Error('Paste entries or load the example.');
+  const out=reconcile(a,b,Number(el('gap').value));
+  const n=out.filter(r=>r[0]==='Suggested').length;
+  el('summary').textContent=n+' suggested pairs   •   '+(out.length-n)+' entries to check';
+  const sum=list=>list.reduce((total,x)=>total+x.amount,0n);
+  el('difference').textContent='Net movement in books '+money(sum(a))+'  /  Bank '+money(sum(b))+'  /  Books minus bank '+money(sum(a)-sum(b));
+  for(const [status,d1,d2,x] of out){
+   const tr=el('rows').insertRow();
+   if(status==='Suggested')tr.className='ok';
+   for(const v of [status,d1,d2,x.ref||'—',x.amount>0n?'In':'Out',money(x.amount<0n?-x.amount:x.amount)])tr.insertCell().textContent=v;
+  }
+  el('report').hidden=false;
+ }catch(e){el('error').textContent=e.message}
+};
+</script></html>
