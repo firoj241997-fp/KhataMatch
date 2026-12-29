@@ -1,0 +1,60 @@
+name: Verify and publish KhataMatch
+on:
+  push:
+    branches: [main]
+    paths: [index.html, test.cjs, test.py, .github/workflows/checks.yml]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Test reconciliation and parsing
+        run: node --test test.cjs
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.56.0 openpyxl==3.1.5
+          python -m playwright install --with-deps chromium
+      - name: Check imports, downloads, mobile layout and local processing
+        run: python test.py
+      - name: Prepare only the app and synthetic screenshots
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir dist
+          cp index.html _site/desktop.png _site/mobile.png dist/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: dist
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: khatamatch-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publish verified build
+        id: pages
+        uses: actions/deploy-pages@v4
